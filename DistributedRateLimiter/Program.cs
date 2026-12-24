@@ -1,5 +1,7 @@
 using DistributedRateLimiter;
 
+using RedisDistributedRateLimiter;
+
 using Scalar.AspNetCore;
 
 using StackExchange.Redis;
@@ -15,8 +17,11 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     return ConnectionMultiplexer.Connect(connectionString!);
 });
 
-// Distributed rate limiter
-builder.Services.AddSingleton<RedisRateLimiter>();
+// Distributed Rate Limiter
+builder.Services.AddSingleton<IDistributedRateLimiter, RedisSlidingWindowRateLimiter>();
+
+// Provider policy
+builder.Services.AddSingleton(new RateLimitPolicy(ResourceName: "order-provider", PermitLimit: 50, Window: TimeSpan.FromSeconds(1)));
 
 builder.Services.AddScoped<OrderService>();
 

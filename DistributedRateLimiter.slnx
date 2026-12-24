@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="DistributedRateLimiter/DistributedRateLimiter.csproj" />
   <Project Path="Oms/Oms.csproj" />
+  <Project Path="RedisDistributedRateLimiter/RedisDistributedRateLimiter.csproj" />
 </Solution>

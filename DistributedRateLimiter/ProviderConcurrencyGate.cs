@@ -6,7 +6,7 @@ public sealed class ProviderConcurrencyGate : IDisposable
 
     public ProviderConcurrencyGate(int maxConcurrency)
     {
-        _semaphore = new SemaphoreSlim(maxConcurrency,maxConcurrency);
+        _semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
     }
 
     public Task WaitAsync(CancellationToken cancellationToken)

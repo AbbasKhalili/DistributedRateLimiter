@@ -1,14 +1,7 @@
 namespace DistributedRateLimiter;
 
-public sealed class OrderService
+public sealed class OrderService(ProviderClient _providerClient)
 {
-    private readonly ProviderClient _providerClient;
-
-    public OrderService(ProviderClient providerClient)
-    {
-        _providerClient = providerClient;
-    }
-
     public async Task<string> ProcessOrderAsync(CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(

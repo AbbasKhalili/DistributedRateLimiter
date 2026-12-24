@@ -1,70 +1,67 @@
+using RedisDistributedRateLimiter;
+
 namespace DistributedRateLimiter;
 
 public sealed class ProviderClient
 {
     private readonly HttpClient _httpClient;
-    private readonly RedisRateLimiter _rateLimiter;
+    private readonly IDistributedRateLimiter _rateLimiter;
+    private readonly RateLimitPolicy _policy;
     private readonly ProviderConcurrencyGate _concurrencyGate;
-
-    private const string ProviderName = "insurance-provider";
-    private const int RateLimit = 50;
-    private const int WindowMilliseconds = 1000;
 
     public ProviderClient(
         HttpClient httpClient,
-        RedisRateLimiter rateLimiter,
+        IDistributedRateLimiter rateLimiter,
+        RateLimitPolicy policy,
         ProviderConcurrencyGate concurrencyGate)
     {
         _httpClient = httpClient;
         _rateLimiter = rateLimiter;
+        _policy = policy;
         _concurrencyGate = concurrencyGate;
     }
 
     public async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         string attemptId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
-        // 1. Acquire local concurrency slot
+        // Step 1: Local concurrency control
         await _concurrencyGate.WaitAsync(cancellationToken);
 
         try
         {
-            // 2. Acquire global rate-limit permit
-            var allowed = await _rateLimiter.TryAcquireAsync(
-                provider: ProviderName,
-                attemptId: attemptId,
-                limit: RateLimit,
-                windowMilliseconds: WindowMilliseconds);
+            // Step 2: Global rate limit control
+            var decision = await _rateLimiter.AcquireAsync(
+                _policy,
+                attemptId);
 
-            if (!allowed)
+            if (!decision.IsAllowed)
             {
-                throw new ProviderRateLimitExceededException(
-                    $"Rate limit exceeded for {ProviderName}.");
+                throw new ProviderRateLimitException(
+                    decision.RetryAfter);
             }
 
-            // 3. Send request to provider
+            // Step 3: Send request
             return await _httpClient.SendAsync(
                 request,
                 cancellationToken);
         }
         finally
         {
-            // 4. Always release local concurrency slot
+            // Always release local semaphore
             _concurrencyGate.Release();
         }
     }
 }
 
-[Serializable]
-internal class ProviderRateLimitExceededException : Exception
+public sealed class ProviderRateLimitException : Exception
 {
+    public TimeSpan RetryAfter { get; }
 
-    public ProviderRateLimitExceededException(string? message) : base(message)
+    public ProviderRateLimitException(TimeSpan retryAfter)
+        : base("Provider rate limit exceeded.")
     {
-    }
-
-    public ProviderRateLimitExceededException(string? message, Exception? innerException) : base(message, innerException)
-    {
+        RetryAfter = retryAfter;
     }
 }
