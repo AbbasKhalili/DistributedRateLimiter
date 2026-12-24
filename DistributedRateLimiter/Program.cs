@@ -1,8 +1,12 @@
 using DistributedRateLimiter;
 
+using Scalar.AspNetCore;
+
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOpenApi();
 
 // Redis connection
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
@@ -26,18 +30,22 @@ builder.Services.AddHttpClient<ProviderClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (app.Configuration.GetValue("ApiDocumentation:Enabled", app.Environment.IsDevelopment()))
 {
     app.MapOpenApi();
+    app.MapScalarApiReference(options => options
+        .WithTitle("Distributed Rate Limiter API")
+        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch));
 }
 
 app.MapGet("/get-orders", async (OrderService orderService) =>
 {
     return await orderService.ProcessOrderAsync(CancellationToken.None);
-});
+})
+.WithName("GetOrders")
+.WithSummary("Get orders through the rate-limited provider")
+.WithDescription("The demo provider returns five weather forecasts as JSON text with a text/plain content type.");
 
 app.Run();

@@ -1,15 +1,17 @@
+using Scalar.AspNetCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (app.Configuration.GetValue("ApiDocumentation:Enabled", app.Environment.IsDevelopment()))
 {
     app.MapOpenApi();
+    app.MapScalarApiReference(options => options
+        .WithTitle("Oms API")
+        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch));
 }
 
 app.UseHttpsRedirection();
@@ -32,7 +34,8 @@ app.MapGet("/weatherforecast", () =>
     Task.Delay(1000);
     return forecast;
 })
-.WithName("GetWeatherForecast");
+.WithName("GetWeatherForecast")
+.WithSummary("Get five days of simulated weather forecasts");
 
 app.Run();
 

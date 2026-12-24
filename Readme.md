@@ -34,7 +34,18 @@ dotnet run --project DistributedRateLimiter --launch-profile http
 
 The environment variable overrides `ConnectionStrings:Redis` in [the development settings](DistributedRateLimiter/appsettings.Development.json). The base settings omit this connection string. Supply it explicitly outside Development and keep credentials out of source control.
 
-### 3. Check both endpoints
+### 3. Explore the APIs in Scalar
+
+With the HTTP profiles running, open a reference below. Select an operation to see its response type, copy a JavaScript `fetch` example or send a test request.
+
+| Service | Scalar reference | OpenAPI document | Operation |
+| --- | --- | --- | --- |
+| DistributedRateLimiter | [Open Scalar](http://localhost:5065/scalar/) | [v1 JSON](http://localhost:5065/openapi/v1.json) | `GET /get-orders` |
+| Oms | [Open Scalar](http://localhost:5153/scalar/) | [v1 JSON](http://localhost:5153/openapi/v1.json) | `GET /weatherforecast` |
+
+Both projects enable Scalar and OpenAPI by default in Development only. To share the reference with frontend developers, set `ApiDocumentation__Enabled=true` on each service in a shared environment, restart the services and share each service's `/scalar/` URL using its reachable host. Anyone with network access can view the docs and try requests. Set the variable to `false` to disable both documentation routes.
+
+### 4. Check both endpoints from PowerShell
 
 ```powershell
 Invoke-RestMethod http://localhost:5153/weatherforecast
@@ -90,12 +101,12 @@ The solution rebuilt with zero warnings and zero errors using cached dependencie
 | 60 requests split evenly across both processes in 88 ms | 50 succeeded and 10 returned HTTP 500. A request 1.2 seconds later succeeded. |
 | Lua script with a test limit of two | IDs `A, B, A, C` produced allow, allow, allow, deny. The set contained two members. |
 | Window and key expiry | After 1.1 seconds, C succeeded and was the only member. After another 2.1 seconds idle, the key was gone. |
-| Development OpenAPI | `/openapi/v1.json` returned 200 on Oms and 404 on the limiter. |
+| API documentation | Both services returned 200 for `/scalar/` and `/openapi/v1.json` in Development and when enabled in Staging. Both returned 404 in Production by default. |
 
 ## Findings and recommended changes
 
 - **Rate-limit response.** A denied permit throws an unhandled exception. Map it to HTTP 429 so callers can distinguish throttling from a service failure. Redis errors also prevent the provider call.
 - **Waiting and cancellation.** The route passes `CancellationToken.None`. The HTTP timeout excludes semaphore and Redis waits. Pass the request cancellation token through the call chain and bound the queue wait.
-- **API contract.** Return the appropriate JSON content type. Update [the limiter request example](DistributedRateLimiter/DistributedRateLimiter.http) to use `/get-orders`. Its current `/weatherforecast` path returns 404. Register `AddOpenApi()` before mapping the limiter document.
+- **API contract.** Return the appropriate JSON content type. Update [the limiter request example](DistributedRateLimiter/DistributedRateLimiter.http) to use `/get-orders`. Its current `/weatherforecast` path returns 404.
 - **Load testing.** Oms calls `Task.Delay(1000)` without awaiting it. Await the delay to simulate a slow provider. Add automated checks for concurrent admission, expiry, cancellation and slot release after failures.
 - **Deployment.** The provider URL and limits are hard-coded. Move them into validated configuration before running Oms on a separate host or in a separate container, where the limiter's `localhost` points to itself.
