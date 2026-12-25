@@ -23,7 +23,9 @@ Follow `.editorconfig`. Use UTF-8, LF endings, four spaces for C# and two for JS
 
 ## Testing
 
-The solution has no test project or coverage threshold. Run `Invoke-RestMethod http://localhost:5065/get-orders` and expect five forecasts. The limiter’s `.http` example still uses the provider route.
+`tests/DistributedRateLimiter.Tests.Unit` is an xunit.v3 test project. It uses NSubstitute for mocks and FluentAssertions for assertions. Run all tests from the repository root with `dotnet test DistributedRateLimiter.slnx` or `dotnet test tests/DistributedRateLimiter.Tests.Unit/DistributedRateLimiter.Tests.Unit.csproj`. xunit.v3 uses Microsoft Testing Platform, and `global.json` enables that runner for `dotnet test`. The unit tests mock Redis, so they do not need a Redis instance. There is no coverage threshold.
+
+Run `Invoke-RestMethod http://localhost:5065/get-orders` and expect five forecasts. The limiter’s `.http` example still uses the provider route.
 
 For limiter changes, check that a duplicate attempt ID consumes only one permit, the 51st distinct attempt within one second is denied, and failures release local slots.
 

@@ -28,11 +28,16 @@ foreach (var source in sourcesToRemove)
 builder.Services.AddOpenApi();
 
 // Redis connection
-builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
+var redisConnectionString = builder.Configuration.GetConnectionString("Redis");
+
+if (string.IsNullOrWhiteSpace(redisConnectionString))
 {
-    var connectionString = builder.Configuration.GetConnectionString("Redis");
-    return ConnectionMultiplexer.Connect(connectionString!);
-});
+    throw new InvalidOperationException(
+        "Redis connection string is missing. Set ConnectionStrings:Redis in appsettings.Development.json for Development, or the ConnectionStrings__Redis environment variable in other environments.");
+}
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
+    ConnectionMultiplexer.Connect(redisConnectionString));
 
 // Distributed Rate Limiter
 builder.Services.AddSingleton<IDistributedRateLimiter, RedisSlidingWindowRateLimiter>();

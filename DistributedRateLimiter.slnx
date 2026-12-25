@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/DistributedRateLimiter.Tests.Unit/DistributedRateLimiter.Tests.Unit.csproj" />
+  </Folder>
   <Project Path="DistributedRateLimiter/DistributedRateLimiter.csproj" />
   <Project Path="Oms/Oms.csproj" />
   <Project Path="RedisDistributedRateLimiter/RedisDistributedRateLimiter.csproj" />
