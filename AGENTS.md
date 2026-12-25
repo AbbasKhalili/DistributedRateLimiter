@@ -14,8 +14,8 @@ Install the .NET 10 SDK and start a local Redis instance. Run these commands fro
 
 1. `dotnet build DistributedRateLimiter.slnx` restores packages and builds both APIs.
 2. `dotnet run --project Oms --launch-profile http` starts the provider on port 5153.
-3. In a second terminal, set `$env:ConnectionStrings__Redis = "localhost:6379"` to use local Redis. Keep credentials out of tracked settings.
-4. `dotnet run --project DistributedRateLimiter --no-launch-profile --urls http://localhost:5065` starts the limiter outside the Development profile, which maps OpenAPI without registering its services.
+3. In a second terminal, start the limiter in Development with `dotnet run --project DistributedRateLimiter --launch-profile http`. Development reads configuration from the `appsettings` files only. `appsettings.Development.json` sets `ConnectionStrings:Redis` to `localhost:6379`. Environment variables are ignored in Development.
+4. To run the limiter outside Development instead, set `$env:ConnectionStrings__Redis = "localhost:6379"` and run `dotnet run --project DistributedRateLimiter --no-launch-profile --urls http://localhost:5065`. Outside Development the APIs read configuration from environment variables only (`Section__Key` form), do not load the `appsettings` files, and OpenAPI is off unless `ApiDocumentation__Enabled=true`. Keep credentials out of tracked settings.
 
 ## Coding Style
 

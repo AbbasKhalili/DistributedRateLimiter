@@ -12,7 +12,7 @@ Use the .NET 10 SDK and Redis. Run the PowerShell commands from the directory co
 
 ```powershell
 dotnet build DistributedRateLimiter.slnx
-docker run --rm -d --name drl-redis -p 127.0.0.1:16379:6379 redis:7-alpine
+docker run --rm -d --name drl-redis -p 127.0.0.1:6379:6379 redis:7-alpine
 ```
 
 The build restores both projects. Docker is optional. To use an existing development Redis instance, skip the Docker command and adjust the connection string below. Use an isolated database for burst tests because every limiter instance uses the same key.
@@ -28,11 +28,12 @@ dotnet run --project Oms --launch-profile http
 In a second terminal, start the limiter on port 5065.
 
 ```powershell
-$env:ConnectionStrings__Redis = "127.0.0.1:16379"
 dotnet run --project DistributedRateLimiter --launch-profile http
 ```
 
-The environment variable overrides `ConnectionStrings:Redis` in [the development settings](DistributedRateLimiter/appsettings.Development.json). The base settings omit this connection string. Supply it explicitly outside Development and keep credentials out of source control.
+The `http` launch profile sets the environment to Development. In Development, each API reads configuration from its `appsettings` files only. Environment variables are ignored. [The development settings](DistributedRateLimiter/appsettings.Development.json) set `ConnectionStrings:Redis` to `localhost:6379`, which matches the Docker command above.
+
+In other environments, such as Staging or Production, each API reads configuration from environment variables only and does not load the `appsettings` files. Use the `Section__Key` form, for example `ConnectionStrings__Redis` for the Redis connection string. Keep credentials out of source control.
 
 ### 3. Explore the APIs in Scalar
 

@@ -1,5 +1,9 @@
 using DistributedRateLimiter;
 
+using Microsoft.Extensions.Configuration.EnvironmentVariables;
+
+using Microsoft.Extensions.Configuration.Json;
+
 using RedisDistributedRateLimiter;
 
 using Scalar.AspNetCore;
@@ -7,6 +11,19 @@ using Scalar.AspNetCore;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Development reads appsettings files only. Other environments read environment variables only.
+// Host sources such as ASPNETCORE_ variables and command-line arguments stay active.
+var sourcesToRemove = builder.Configuration.Sources
+    .Where(source => builder.Environment.IsDevelopment()
+        ? source is EnvironmentVariablesConfigurationSource
+        : source is JsonConfigurationSource)
+    .ToList();
+
+foreach (var source in sourcesToRemove)
+{
+    builder.Configuration.Sources.Remove(source);
+}
 
 builder.Services.AddOpenApi();
 
