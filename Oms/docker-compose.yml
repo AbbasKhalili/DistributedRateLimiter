@@ -1,0 +1,9 @@
+services:
+  oms:
+    build:
+      context: ..
+      dockerfile: Oms/Dockerfile
+    environment:
+      ApiDocumentation__Enabled: "true"
+    ports:
+      - "5153:8080"

@@ -17,6 +17,8 @@ Install the .NET 10 SDK and start a local Redis instance. Run these commands fro
 3. In a second terminal, start the limiter in Development with `dotnet run --project DistributedRateLimiter --launch-profile http`. Development reads configuration from the `appsettings` files only. `appsettings.Development.json` sets `ConnectionStrings:Redis` to `localhost:6379`. Environment variables are ignored in Development.
 4. To run the limiter outside Development instead, set `$env:ConnectionStrings__Redis = "localhost:6379"` and run `dotnet run --project DistributedRateLimiter --no-launch-profile --urls http://localhost:5065`. Outside Development the APIs read configuration from environment variables only (`Section__Key` form), do not load the `appsettings` files, and OpenAPI is off unless `ApiDocumentation__Enabled=true`. Keep credentials out of tracked settings.
 
+For containers, each project has a `Dockerfile` (`.NET 10` SDK and ASP.NET images) and a `docker-compose.yml`. `DistributedRateLimiter/docker-compose.yml` starts Redis, Oms and the limiter on port 5065. `Oms/docker-compose.yml` starts Oms on port 5153. The images run in Production, so they read configuration from environment variables only, including `ConnectionStrings__Redis` and `Provider__BaseAddress` for the limiter. Run `docker compose -f <project>/docker-compose.yml up -d --build` from the repository root.
+
 ## Coding Style
 
 Follow `.editorconfig`. Use UTF-8, LF endings, four spaces for C# and two for JSON and project files. Prefer file-scoped namespaces and put opening braces on separate lines. Use PascalCase for types and methods, `_camelCase` for private instance fields and the `Async` suffix for asynchronous methods.

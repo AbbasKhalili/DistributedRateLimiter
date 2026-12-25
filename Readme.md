@@ -57,6 +57,39 @@ Both calls should return five records with `date`, `temperatureC`, `summary` and
 
 Stop each API with Ctrl+C. If you started the disposable container, run `docker stop drl-redis` to remove it.
 
+## Run with Docker Compose
+
+Each project has a `Dockerfile` based on the .NET 10 SDK and ASP.NET images and a `docker-compose.yml`. The images run in Production, so the services read configuration from environment variables only. Run the commands from the repository root.
+
+The limiter stack starts Redis, Oms and the limiter:
+
+```powershell
+docker compose -f DistributedRateLimiter/docker-compose.yml up -d --build
+Invoke-RestMethod http://localhost:5065/get-orders
+docker compose -f DistributedRateLimiter/docker-compose.yml down
+```
+
+The limiter container gets `ConnectionStrings__Redis=redis:6379` and `Provider__BaseAddress=http://oms:8080` to reach the other containers. It also gets `ApiDocumentation__Enabled=true`, so Scalar is at `http://localhost:5065/scalar/`.
+
+Oms does not need Redis. Start its stack with:
+
+```powershell
+docker compose -f Oms/docker-compose.yml up -d --build
+Invoke-RestMethod http://localhost:5153/weatherforecast
+docker compose -f Oms/docker-compose.yml down
+```
+
+| Environment variable | Service | Default in Dockerfile | Purpose |
+| --- | --- | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | Both | `Production` | Selects environment variables as the config source. |
+| `ASPNETCORE_HTTP_PORTS` | Both | `8080` | Container HTTP port. |
+| `AllowedHosts` | Both | `*` | Accepted host headers. |
+| `Logging__LogLevel__Default` | Both | `Information` | Default log level. |
+| `Logging__LogLevel__Microsoft.AspNetCore` | Both | `Warning` | ASP.NET Core log level. |
+| `ApiDocumentation__Enabled` | Both | `false` | Enables `/scalar/` and `/openapi/v1.json`. Compose sets `true`. |
+| `ConnectionStrings__Redis` | Limiter | No default | Redis connection string. Compose sets `redis:6379`. Startup fails if it is missing. |
+| `Provider__BaseAddress` | Limiter | No default | Base URL of the Oms provider. Compose sets `http://oms:8080`. The app falls back to `http://localhost:5153` when unset. |
+
 ## How a request moves through the solution
 
 ```mermaid
@@ -110,4 +143,4 @@ The solution rebuilt with zero warnings and zero errors using cached dependencie
 - **Waiting and cancellation.** The route passes `CancellationToken.None`. The HTTP timeout excludes semaphore and Redis waits. Pass the request cancellation token through the call chain and bound the queue wait.
 - **API contract.** Return the appropriate JSON content type. Update [the limiter request example](DistributedRateLimiter/DistributedRateLimiter.http) to use `/get-orders`. Its current `/weatherforecast` path returns 404.
 - **Load testing.** Oms calls `Task.Delay(1000)` without awaiting it. Await the delay to simulate a slow provider. Add automated checks for concurrent admission, expiry, cancellation and slot release after failures.
-- **Deployment.** The provider URL and limits are hard-coded. Move them into validated configuration before running Oms on a separate host or in a separate container, where the limiter's `localhost` points to itself.
+- **Deployment.** The provider base URL is configurable with `Provider:BaseAddress` (`Provider__BaseAddress` as an env var), but the rate-limit policy and concurrency limit are hard-coded. Move the limits into validated configuration before tuning them per environment.

@@ -1,0 +1,22 @@
+services:
+  redis:
+    image: redis:7-alpine
+
+  oms:
+    build:
+      context: ..
+      dockerfile: Oms/Dockerfile
+
+  limiter:
+    build:
+      context: ..
+      dockerfile: DistributedRateLimiter/Dockerfile
+    environment:
+      ConnectionStrings__Redis: redis:6379
+      Provider__BaseAddress: http://oms:8080
+      ApiDocumentation__Enabled: "true"
+    ports:
+      - "5065:8080"
+    depends_on:
+      - redis
+      - oms

@@ -51,9 +51,16 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddSingleton(new ProviderConcurrencyGate(maxConcurrency: 10));
 
 // Provider HttpClient
+var providerBaseAddress = builder.Configuration.GetValue<string>("Provider:BaseAddress");
+
+if (string.IsNullOrWhiteSpace(providerBaseAddress))
+{
+    providerBaseAddress = "http://localhost:5153";
+}
+
 builder.Services.AddHttpClient<ProviderClient>(client =>
 {
-    client.BaseAddress = new Uri("http://localhost:5153");
+    client.BaseAddress = new Uri(providerBaseAddress);
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
