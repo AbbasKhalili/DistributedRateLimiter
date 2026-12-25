@@ -139,7 +139,7 @@ The solution rebuilt with zero warnings and zero errors using cached dependencie
 
 ## Findings and recommended changes
 
-- **Rate-limit response.** A denied permit throws an unhandled exception. Map it to HTTP 429 so callers can distinguish throttling from a service failure. Redis errors also prevent the provider call.
+- **Rate-limit response.** A denied permit returns HTTP 429 with a `Retry-After` header in whole seconds, rounded up from the `RetryAfter` value, and a JSON body with `error` and `retryAfterSeconds`. Redis errors still return HTTP 500 and prevent the provider call.
 - **Waiting and cancellation.** The route passes `CancellationToken.None`. The HTTP timeout excludes semaphore and Redis waits. Pass the request cancellation token through the call chain and bound the queue wait.
 - **API contract.** Return the appropriate JSON content type. Update [the limiter request example](DistributedRateLimiter/DistributedRateLimiter.http) to use `/get-orders`. Its current `/weatherforecast` path returns 404.
 - **Load testing.** Oms calls `Task.Delay(1000)` without awaiting it. Await the delay to simulate a slow provider. Add automated checks for concurrent admission, expiry, cancellation and slot release after failures.

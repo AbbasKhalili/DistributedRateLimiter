@@ -26,6 +26,8 @@ foreach (var source in sourcesToRemove)
 }
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ProviderRateLimitExceptionHandler>();
 
 // Redis connection
 var redisConnectionString = builder.Configuration.GetConnectionString("Redis");
@@ -65,6 +67,8 @@ builder.Services.AddHttpClient<ProviderClient>(client =>
 });
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Configuration.GetValue("ApiDocumentation:Enabled", app.Environment.IsDevelopment()))
 {
