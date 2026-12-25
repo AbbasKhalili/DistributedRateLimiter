@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\DistributedRateLimiter\DistributedRateLimiter.csproj" />
     <ProjectReference Include="..\..\RedisDistributedRateLimiter\RedisDistributedRateLimiter.csproj" />
   </ItemGroup>
 
