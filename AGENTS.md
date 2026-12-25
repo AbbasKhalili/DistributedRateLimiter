@@ -23,7 +23,7 @@ Follow `.editorconfig`. Use UTF-8, LF endings, four spaces for C# and two for JS
 
 ## Testing
 
-`tests/DistributedRateLimiter.Tests.Unit` is an xunit.v3 test project. It uses NSubstitute for mocks and FluentAssertions for assertions. Run all tests from the repository root with `dotnet test DistributedRateLimiter.slnx` or `dotnet test tests/DistributedRateLimiter.Tests.Unit/DistributedRateLimiter.Tests.Unit.csproj`. xunit.v3 uses Microsoft Testing Platform, and `global.json` enables that runner for `dotnet test`. The unit tests mock Redis, so they do not need a Redis instance. There is no coverage threshold.
+`tests/DistributedRateLimiter.Tests.Unit` is an xunit.v3 test project. It uses NSubstitute for mocks and FluentAssertions for assertions. Run all tests from the repository root with `dotnet test DistributedRateLimiter.slnx` or `dotnet test tests/DistributedRateLimiter.Tests.Unit/DistributedRateLimiter.Tests.Unit.csproj`. xunit.v3 uses Microsoft Testing Platform, and `global.json` enables that runner for `dotnet test`. The unit tests mock Redis, so they do not need a Redis instance. `tests/DistributedRateLimiter.Tests.Integration` runs `RedisSlidingWindowRateLimiter` against a real Redis instance. It reads `ConnectionStrings__Redis`, or uses `localhost:6379` when that variable is not set. The integration tests check that a duplicate attempt ID uses one permit and that the 51st request within one second is denied. Start Redis before you run `dotnet test`. There is no coverage threshold.
 
 Run `Invoke-RestMethod http://localhost:5065/get-orders` and expect five forecasts. The limiter’s `.http` example still uses the provider route.
 
